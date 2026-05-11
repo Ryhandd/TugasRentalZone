@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RentalZone — Admin Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="toast-c"></div>
+
+<!-- SETUP WIZARD -->
+<div id="setup-wiz">
+  <div class="wiz-card">
+    <div class="wiz-logo">RENTAL<span>ZONE</span></div>
+    <div class="wiz-ver"><span>ADMIN PANEL — Laragon MySQL</span></div>
+    <div class="wiz-title">⚙ Konfigurasi Database Lokal</div>
+    <div class="wiz-sub">RentalZone menggunakan <strong style="color:var(--text)">MySQL via Laragon</strong> di localhost. Data tersimpan permanen di database lokal kamu.</div>
+
+    <div class="wiz-step">
+      <div class="wiz-step-n">Langkah 1 — Persiapan Laragon</div>
+      <div style="font-size:.79rem;color:var(--muted2);line-height:1.7">
+        1. Buka <strong style="color:var(--text)">Laragon</strong> → klik <strong style="color:var(--text)">Start All</strong><br>
+        2. Pastikan Apache &amp; MySQL sudah <span style="color:var(--green)">Running</span><br>
+        3. Taruh file <strong style="color:var(--text)">api.php</strong> di folder:<br>
+        <code style="background:rgba(0,0,0,.3);padding:3px 8px;border-radius:5px;font-size:.72rem;color:var(--amber)">C:\laragon\www\rentalzone\api.php</code>
+      </div>
+    </div>
+
+    <div class="wiz-step">
+      <div class="wiz-step-n">Langkah 2 — URL API Backend</div>
+      <label class="wiz-inp-lbl">URL File api.php</label>
+      <input class="wiz-inp" id="w-api-url" type="url" value="http://localhost/rentalzone/api.php" placeholder="http://localhost/rentalzone/api.php">
+      <div style="font-size:.7rem;color:var(--muted)">💡 Sesuaikan dengan nama folder di C:\laragon\www\</div>
+      <div class="test-res" id="test-res"></div>
+    </div>
+
+    <div class="wiz-btns">
+      <button class="wb wb-demo" onclick="startDemo()">Mode Demo</button>
+      <button class="wb wb-test" onclick="testConn()">🔌 Test Koneksi</button>
+      <button class="wb wb-init" onclick="initDB()">🗄 Init Database</button>
+      <button class="wb wb-save" onclick="saveConn()">✓ Masuk</button>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile Header -->
+<header class="mob-hdr" id="mob-hdr">
+  <button class="ham" onclick="toggleSb()"><span></span><span></span><span></span></button>
+  <div class="mob-logo">RENTAL<span>ZONE</span></div>
+  <div class="mob-chip">🎮 PlayStation</div>
+</header>
+
+<div id="sb-overlay" onclick="closeSb()"></div>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-logo">
+      <div class="logo-text">RENTAL<span>ZONE</span></div>
+      <div class="logo-sub-row">
+        <span class="logo-sub">Admin Panel</span>
+        <span class="logo-ver">v2.1</span>
+      </div>
+    </div>
+    <div style="padding:14px 14px 0;">
+      <div style="background:var(--red-dim);border:1px solid rgba(255,45,85,.25);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:9px;">
+        <span style="font-size:1.3rem;">🎮</span>
+        <div>
+          <div style="font-size:.8rem;font-weight:700;color:var(--red);">PlayStation</div>
+          <div style="font-size:.62rem;color:var(--muted2);letter-spacing:.5px;">PS3 · PS4 · PS5</div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-sec">Menu</div>
+    <div class="nav-item active" id="nav-dashboard" onclick="goPage('dashboard')"><span class="nav-icon">🏠</span> Dashboard</div>
+    <div class="nav-item" id="nav-kelola" onclick="goPage('kelola')"><span class="nav-icon">🎮</span> Kelola PS</div>
+    <div class="nav-item" id="nav-saved" onclick="goPage('saved')"><span class="nav-icon">💾</span> Sesi Tersimpan<span class="nav-badge" id="badge-sv">0</span></div>
+    <div class="nav-item" id="nav-riwayat" onclick="goPage('riwayat')"><span class="nav-icon">📋</span> Riwayat Sesi<span class="nav-badge" id="badge-rw">0</span></div>
+    <div class="nav-item" id="nav-laporan" onclick="goPage('laporan')"><span class="nav-icon">📊</span> Laporan</div>
+    <div class="nav-sec">Sistem</div>
+    <div class="nav-item" onclick="showSettings()"><span class="nav-icon">⚙</span> Pengaturan</div>
+    <div class="sb-bottom">
+      <div class="conn-row">
+        <div class="conn-status" id="conn-st"><span class="dot dot-r"></span> Tidak terhubung</div>
+        <button class="btn-refresh" onclick="fetchAll()">↻</button>
+      </div>
+      <div class="conn-url" id="conn-url">—</div>
+      <div class="conn-hint">MySQL · Laragon Localhost</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="pg-hdr">
+        <div class="pg-title">Dashboard</div>
+        <div class="pg-sub" id="tgl">—</div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card sc-g"><div class="stat-icon-wrap" style="background:rgba(0,214,143,.1)">📗</div><div class="stat-val" id="d-avail">—</div><div class="stat-lbl">PS Tersedia</div></div>
+        <div class="stat-card sc-r"><div class="stat-icon-wrap" style="background:rgba(255,45,85,.1)">🔴</div><div class="stat-val" id="d-act">—</div><div class="stat-lbl">PS Aktif</div></div>
+        <div class="stat-card sc-a"><div class="stat-icon-wrap" style="background:rgba(255,170,0,.1)">⚠️</div><div class="stat-val" id="d-warn">—</div><div class="stat-lbl">Hampir Habis</div></div>
+        <div class="stat-card sc-gold"><div class="stat-icon-wrap" style="background:rgba(240,180,41,.1)">💰</div><div class="stat-val" id="d-rev">—</div><div class="stat-lbl">Pendapatan Hari Ini</div></div>
+      </div>
+      <div class="sec-hdr">
+        <div class="sec-lbl">Status Unit PS</div>
+        <button onclick="fetchAll()" class="btn-out" style="font-size:.78rem;padding:7px 12px">↻ Refresh</button>
+      </div>
+      <div id="dash-grid" class="unit-grid"></div>
+    </div>
+
+    <!-- KELOLA -->
+    <div class="page" id="page-kelola">
+      <div class="kelola-header-row">
+        <div><div class="kelola-title">Kelola PlayStation</div><div class="kelola-sub">Tambah, edit, atau hapus unit PlayStation</div></div>
+        <button class="btn-add" onclick="showModalUnit()">+ Tambah Unit</button>
+      </div>
+      <div class="unit-table-wrap">
+        <div class="unit-table-header">
+          <span class="unit-table-title">Daftar Unit PS (<span id="kelola-unit-count">0</span>)</span>
+          <span class="unit-count-badge" id="kelola-count-badge">0 unit</span>
+        </div>
+        <table>
+          <thead><tr><th>No.</th><th>Tipe / Konsol</th><th>Harga Per Jam</th><th>Status</th><th style="text-align:right">Aksi</th></tr></thead>
+          <tbody id="tbl-unit"></tbody>
+        </table>
+      </div>
+      <div class="sec-hdr"><div class="sec-lbl">Kartu Unit</div></div>
+      <div id="kelola-grid" class="unit-grid"></div>
+    </div>
+
+    <!-- SAVED -->
+    <div class="page" id="page-saved">
+      <div class="pg-hdr">
+        <div class="pg-title">Sesi Tersimpan</div>
+        <div class="pg-sub">Sisa waktu pelanggan yang belum selesai bermain</div>
+      </div>
+      <div id="saved-empty" class="empty-state" style="display:none">
+        <div class="e-icon">💾</div>
+        <div class="e-title">Tidak Ada Sesi Tersimpan</div>
+        <div class="e-sub">Simpan sesi aktif dengan klik tombol 💾 di kartu unit.</div>
+      </div>
+      <div id="saved-grid" class="saved-grid"></div>
+    </div>
+
+    <!-- RIWAYAT -->
+    <div class="page" id="page-riwayat">
+      <div class="pg-hdr"><div class="pg-title">Riwayat Sesi</div><div class="pg-sub">Semua transaksi yang telah selesai</div></div>
+      <div class="sec-hdr" style="gap:8px;flex-wrap:wrap">
+        <div style="font-size:.82rem;color:var(--muted2)" id="rw-count">—</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-left:auto">
+          <div class="srch-bar"><span>🔍</span><input type="text" id="rw-search" placeholder="Cari nama, unit..." oninput="renderRiwayat()"></div>
+          <button onclick="exportCSV()" class="btn-out" style="font-size:.8rem;padding:7px 12px">⬇ Export CSV</button>
+          <button onclick="hapusSemuaRiwayat()" style="background:rgba(255,45,85,.08);color:var(--red);border:1px solid rgba(255,45,85,.18);border-radius:9px;padding:7px 14px;font-size:.8rem;font-weight:700;white-space:nowrap">🗑 Hapus Semua</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Unit</th><th>Konsol</th><th>Pelanggan</th><th>Durasi</th><th>Mulai</th><th>Selesai</th><th>Total</th><th></th></tr></thead>
+          <tbody id="tbl-rw"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- LAPORAN -->
+    <div class="page" id="page-laporan">
+      <div class="pg-hdr"><div class="pg-title">Laporan</div><div class="pg-sub">Rekap pendapatan &amp; statistik</div></div>
+      <div class="rep-grid">
+        <div class="rep-card"><div class="rep-lbl">Hari Ini</div><div class="rep-val" id="lap-hari" style="color:#f0b429">—</div></div>
+        <div class="rep-card"><div class="rep-lbl">Minggu Ini</div><div class="rep-val" id="lap-minggu" style="color:#f0b429">—</div></div>
+        <div class="rep-card"><div class="rep-lbl">Total Keseluruhan</div><div class="rep-val" id="lap-total" style="color:var(--red)">—</div></div>
+        <div class="rep-card"><div class="rep-lbl">Sesi Hari Ini</div><div class="rep-val" id="lap-sesi" style="color:var(--green)">—</div></div>
+        <div class="rep-card"><div class="rep-lbl">Rata-rata Durasi</div><div class="rep-val" id="lap-avg" style="color:var(--purple)">—</div></div>
+      </div>
+      <div class="sec-hdr"><div class="sec-lbl">Breakdown per Tipe PS</div></div>
+      <div class="breakdown-row" id="breakdown-row"></div>
+      <div class="sec-hdr"><div class="sec-lbl">Pendapatan 7 Hari Terakhir</div></div>
+      <div id="chart-bars" style="background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);padding:20px;margin-bottom:24px"></div>
+      <div class="sec-hdr">
+        <div class="sec-lbl">Transaksi Hari Ini</div>
+        <button onclick="exportCSV('today')" class="btn-out" style="font-size:.78rem;padding:7px 12px">⬇ Export</button>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Unit</th><th>Konsol</th><th>Pelanggan</th><th>Durasi</th><th>Total</th></tr></thead>
+          <tbody id="tbl-lap"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Bottom Nav -->
+<nav class="bot-nav">
+  <div class="bot-nav-inner">
+    <div class="bn-item active" id="bn-dashboard" onclick="goPage('dashboard')"><div class="bn-line"></div><div class="bn-icon">🏠</div><div>Dashboard</div></div>
+    <div class="bn-item" id="bn-kelola" onclick="goPage('kelola')"><div class="bn-line"></div><div class="bn-icon">🎮</div><div>Kelola</div></div>
+    <div class="bn-item" id="bn-saved" onclick="goPage('saved')"><div class="bn-line"></div><div class="bn-icon">💾</div><div>Simpan</div><div class="bn-badge" id="bn-badge-sv">0</div></div>
+    <div class="bn-item" id="bn-riwayat" onclick="goPage('riwayat')"><div class="bn-line"></div><div class="bn-icon">📋</div><div>Riwayat</div><div class="bn-badge" id="bn-badge-rw">0</div></div>
+    <div class="bn-item" id="bn-laporan" onclick="goPage('laporan')"><div class="bn-line"></div><div class="bn-icon">📊</div><div>Laporan</div></div>
+  </div>
+</nav>
+
+<!-- ══ MODALS ══ -->
+
+<!-- Modal Mulai Sesi -->
+<div class="overlay" id="m-mulai">
+  <div class="modal">
+    <div class="m-title">▶ Mulai Sesi</div>
+    <div class="fg"><label class="fl">Unit</label><input class="fi" id="mi-unit" readonly style="opacity:.5"></div>
+    <div class="fg"><label class="fl">Nama Pelanggan</label><input class="fi" id="mi-nama" placeholder="Nama pelanggan (opsional)" autocomplete="off"></div>
+    <div class="fg">
+      <label class="fl">Tipe Konsol</label>
+      <div class="cons-row" id="mi-cons-btns">
+        <button class="cons-btn c-ps3" onclick="selCons('PS3')">🎮 PS3</button>
+        <button class="cons-btn" onclick="selCons('PS4')">🎮 PS4</button>
+        <button class="cons-btn" onclick="selCons('PS5')">🎮 PS5</button>
+      </div>
+      <input class="fi" id="mi-cons-custom" placeholder="Atau ketik konsol lain..." style="margin-top:8px;font-size:.85rem" oninput="setConsCustom()">
+    </div>
+    <div class="fg"><label class="fl">Paket Cepat</label><div class="pkg-row" id="mi-pkg"></div></div>
+    <div class="fg">
+      <label class="fl">Durasi (maks 12 jam)</label>
+      <div class="dur-wrap">
+        <button class="dur-btn" onclick="chgJam('mi',-1)">−</button>
+        <div class="dur-val" id="mi-jam-val">1 JAM</div>
+        <button class="dur-btn" onclick="chgJam('mi',1)">+</button>
+      </div>
+      <div class="dur-hint" id="mi-hint">—</div>
+    </div>
+    <div class="total-box"><span class="total-lbl">Total Bayar</span><span class="total-val" id="mi-total">Rp 0</span></div>
+    <div class="m-actions">
+      <button class="mbtn mb-cancel" onclick="closeM('m-mulai')">Batal</button>
+      <button class="mbtn mb-ok" onclick="konfMulai()">▶ Mulai & Cetak Struk</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Tambah Jam -->
+<div class="overlay" id="m-tambah">
+  <div class="modal">
+    <div class="m-title" style="color:var(--amber)">⊕ Tambah Waktu</div>
+    <div class="fg"><label class="fl">Unit</label><input class="fi" id="tj-unit" readonly style="opacity:.5"></div>
+    <div class="fg">
+      <label class="fl">Tambah Durasi</label>
+      <div class="dur-wrap">
+        <button class="dur-btn" onclick="chgJam('tj',-1)">−</button>
+        <div class="dur-val" id="tj-jam-val" style="color:var(--amber)">1 JAM</div>
+        <button class="dur-btn" onclick="chgJam('tj',1)">+</button>
+      </div>
+    </div>
+    <div class="total-box" style="border-color:rgba(255,170,0,.25);background:rgba(255,170,0,.04)">
+      <span class="total-lbl">Bayar Tambahan</span>
+      <span class="total-val" id="tj-total" style="color:var(--amber)">Rp 0</span>
+    </div>
+    <div class="m-actions">
+      <button class="mbtn mb-cancel" onclick="closeM('m-tambah')">Batal</button>
+      <button class="mbtn mb-amber" onclick="konfTambah()">⊕ Tambah & Cetak Struk</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Simpan Sesi -->
+<div class="overlay" id="m-simpan">
+  <div class="modal">
+    <div class="m-title" style="color:var(--purple)">💾 Simpan Sesi</div>
+    <div class="resume-box">
+      <div class="rb-title">📋 Info Sesi</div>
+      <div class="rb-row"><span>Unit</span><span id="sp-unit">—</span></div>
+      <div class="rb-row"><span>Pelanggan</span><span id="sp-nama">—</span></div>
+      <div class="rb-row"><span>Konsol</span><span id="sp-cons">—</span></div>
+      <div class="rb-row"><span>Sisa Waktu</span><span id="sp-sisa" style="color:var(--purple);font-size:1rem">—</span></div>
+    </div>
+    <p style="font-size:.82rem;color:var(--muted2);margin-bottom:4px">Unit akan kembali tersedia. Pelanggan bisa lanjut di lain waktu.</p>
+    <div class="m-actions">
+      <button class="mbtn mb-cancel" onclick="closeM('m-simpan')">Batal</button>
+      <button class="mbtn mb-purple" onclick="konfSimpan()">💾 Simpan Sesi</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Resume Sesi -->
+<div class="overlay" id="m-resume">
+  <div class="modal">
+    <div class="m-title" style="color:var(--purple)">🎮 Gunakan Sesi Tersimpan</div>
+    <div class="resume-box">
+      <div class="rb-title">💾 Info Sesi Tersimpan</div>
+      <div class="rb-row"><span>Pelanggan</span><span id="rs-nama">—</span></div>
+      <div class="rb-row"><span>Konsol</span><span id="rs-cons">—</span></div>
+      <div class="rb-row"><span>Sisa Waktu</span><span id="rs-sisa" style="color:var(--purple);font-size:1rem">—</span></div>
+      <div class="rb-row"><span>Disimpan Pukul</span><span id="rs-saved">—</span></div>
+    </div>
+    <div class="fg">
+      <label class="fl">Pilih Unit PS yang Akan Digunakan</label>
+      <select class="fs" id="rs-unit-sel"><option value="">— Pilih Unit —</option></select>
+    </div>
+    <p style="font-size:.82rem;color:var(--muted2);margin-bottom:4px">Sisa waktu akan langsung dijalankan di unit yang dipilih.</p>
+    <div class="m-actions">
+      <button class="mbtn mb-cancel" onclick="closeM('m-resume')">Batal</button>
+      <button class="mbtn mb-del" onclick="konfHapusSaved()">🗑 Hapus</button>
+      <button class="mbtn mb-purple" onclick="konfResume()">▶ Gunakan Sesi</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Akhiri Sesi -->
+<div class="overlay" id="m-stop">
+  <div class="modal">
+    <div class="m-title" style="color:var(--red)">■ Akhiri Sesi</div>
+    <div class="info-box">
+      <div class="ib-title">📋 Info Sesi</div>
+      <div class="ib-row"><span>Unit</span><span id="st-unit">—</span></div>
+      <div class="ib-row"><span>Pelanggan</span><span id="st-nama">—</span></div>
+      <div class="ib-row"><span>Konsol</span><span id="st-cons">—</span></div>
+      <div class="ib-row"><span>Mulai</span><span id="st-mulai">—</span></div>
+      <div class="ib-row"><span>Sisa</span><span id="st-sisa" style="color:var(--amber)">—</span></div>
+    </div>
+    <div class="m-actions">
+      <button class="mbtn mb-cancel" onclick="closeM('m-stop')">Batal</button>
+      <button class="mbtn mb-ok" onclick="konfStop()">■ Akhiri Sesi</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Unit -->
+<div class="overlay" id="m-unit">
+  <div class="modal">
+    <div class="m-title" id="mu-title">+ Tambah Unit PS</div>
+    <input type="hidden" id="eu-id">
+    <div class="fg"><label class="fl">Nomor Unit</label><input type="number" class="fi" id="eu-no" placeholder="Contoh: 5" min="1"></div>
+    <div class="fg">
+      <label class="fl">Tipe / Konsol</label>
+      <div class="cons-row" style="margin-bottom:8px">
+        <button class="cons-btn" onclick="euSelC('PS3')">PS3</button>
+        <button class="cons-btn" onclick="euSelC('PS4')">PS4</button>
+        <button class="cons-btn" onclick="euSelC('PS5')">PS5</button>
+      </div>
+      <input class="fi" id="eu-tipe" placeholder="Atau ketik manual: PS4 VR, dll...">
+    </div>
+    <div class="fg"><label class="fl">Harga per Jam (Rp)</label><input type="number" class="fi" id="eu-harga" placeholder="Contoh: 10000" min="0"></div>
+    <div class="m-actions">
+      <button class="mbtn mb-cancel" onclick="closeM('m-unit')">Batal</button>
+      <button class="mbtn mb-ok" onclick="simpanUnit()">💾 Simpan Unit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Settings -->
+<div class="overlay" id="m-settings">
+  <div class="modal" style="max-width:480px">
+    <div class="m-title">⚙ Pengaturan</div>
+    <div class="set-sec">
+      <div class="set-sec-title">Status Koneksi</div>
+      <div class="set-row"><span class="set-key">Status</span><span id="set-badge">—</span></div>
+      <div class="set-row"><span class="set-key">API URL</span><span class="set-val" id="set-url-d">—</span></div>
+    </div>
+    <div class="set-sec">
+      <div class="set-sec-title">Ubah URL API</div>
+      <div class="fg"><label class="fl">URL api.php</label><input class="fi" id="set-api-url" type="url" placeholder="http://localhost/rentalzone/api.php"></div>
+    </div>
+    <div class="set-sec">
+      <div class="set-sec-title">Info Aplikasi</div>
+      <div class="set-row"><span class="set-key">Versi</span><span class="set-val">RentalZone v2.1</span></div>
+      <div class="set-row"><span class="set-key">Database</span><span class="set-val">MySQL · Laragon</span></div>
+      <div class="set-row"><span class="set-key">Unit Terdaftar</span><span class="set-val" id="set-units">—</span></div>
+    </div>
+    <div class="m-actions" style="flex-wrap:wrap;gap:8px">
+      <button class="mbtn mb-cancel" onclick="closeM('m-settings')">Tutup</button>
+      <button class="mbtn mb-del" style="flex:1" onclick="resetCreds()">🔄 Reset</button>
+      <button class="mbtn mb-ok" style="flex:2" onclick="saveSettingsCreds()">💾 Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Struk — TERPISAH, tidak nested dengan modal lain -->
+<div class="overlay" id="m-struk">
+  <div class="struk-wrap">
+    <div class="s-logo">RENTAL<span>ZONE</span></div>
+    <div class="s-tag">STRUK PEMBAYARAN</div>
+    <div class="s-badge sb-awal" id="s-badge">PEMBAYARAN AWAL</div>
+    <hr class="s-hr">
+    <div class="s-row"><span>Unit</span><span id="s-unit">—</span></div>
+    <div class="s-row"><span>Konsol</span><span id="s-cons">—</span></div>
+    <div class="s-row"><span>Pelanggan</span><span id="s-nama">—</span></div>
+    <div class="s-row"><span>Waktu Mulai</span><span id="s-mulai">—</span></div>
+    <div class="s-row"><span>Durasi</span><span id="s-dur">—</span></div>
+    <div class="s-row"><span>Berakhir Pukul</span><span id="s-akhir">—</span></div>
+    <hr class="s-hr">
+    <div class="s-row s-total"><span>TOTAL BAYAR</span><span id="s-total">—</span></div>
+    <div class="s-note">Terima kasih sudah bermain di RentalZone! 🎮</div>
+    <div class="s-acts">
+      <button class="s-print" onclick="cetakStruk()">🖨 Cetak</button>
+      <button class="s-close" onclick="closeM('m-struk')">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+
+</body>
+</html>
